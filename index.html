@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#08060c" />
+  <title>INFERNAL TAP TAP — Мобильный Инфернальный Кликер</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app" data-view-mode="split">
+    <!-- Верхняя панель ресурсов -->
+    <header class="top-bar">
+      <div class="brand">
+        <div class="brand-sigil" aria-hidden="true">⛧</div>
+        <div class="brand-text">
+          <h1>INFERNAL TAP TAP</h1>
+          <span class="subtitle">Алтарь Пожинания Душ</span>
+        </div>
+      </div>
+
+      <div class="resources-hud">
+        <div class="stat-pill souls-pill">
+          <span class="stat-icon">🔥</span>
+          <div class="stat-info">
+            <span class="stat-label">Души</span>
+            <span id="souls-display" class="stat-value">0</span>
+          </div>
+        </div>
+
+        <div class="stat-pill">
+          <span class="stat-icon">⚡</span>
+          <div class="stat-info">
+            <span class="stat-label">В сек</span>
+            <span id="sps-display" class="stat-value">0</span>
+          </div>
+        </div>
+
+        <div class="stat-pill">
+          <span class="stat-icon">📖</span>
+          <div class="stat-info">
+            <span class="stat-label">Виды</span>
+            <span id="bestiary-count-display" class="stat-value">0/35</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button id="btn-sound" class="icon-btn" title="Переключить звук" aria-label="Звук">
+          🔊
+        </button>
+        <button id="btn-haptics" class="icon-btn" title="Виброотклик" aria-label="Вибрация">
+          📳
+        </button>
+        <button id="btn-stats" class="icon-btn" title="Статистика ритуала" aria-label="Статистика">
+          📊
+        </button>
+        <button id="btn-reset" class="icon-btn danger-btn" title="Сбросить прогресс" aria-label="Сброс">
+          💀
+        </button>
+      </div>
+    </header>
+
+    <!-- Основная игровая зона -->
+    <main class="main-layout">
+      <!-- Игровая арена с пентаграммой -->
+      <section id="arena-section" class="arena-section">
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- Верхние плашки состояния алтаря -->
+        <div class="arena-overlay-top">
+          <div class="arena-badge">
+            <span>Сферы:</span>
+            <strong id="capacity-display">0 / 8</strong>
+          </div>
+          <div class="arena-badge">
+            <span>Множ.:</span>
+            <strong id="mult-display">x1.00</strong>
+          </div>
+          <div class="arena-badge">
+            <span>Удача:</span>
+            <strong id="luck-display">Ур. 0</strong>
+          </div>
+        </div>
+
+        <!-- Баннер редкого дропа -->
+        <div id="rare-drop-banner" class="rare-drop-banner hidden">
+          <span id="rare-drop-tag" class="rare-drop-tag">ЛЕГЕНДАРНЫЙ</span>
+          <span id="rare-drop-name" class="rare-drop-name">Огненный Лис</span>
+        </div>
+
+        <!-- Подсказка внизу арены -->
+        <div class="arena-overlay-bottom">
+          <span class="arena-hint">Тапай или проводи пальцами по сферам (поддерживается мультитач)</span>
+        </div>
+      </section>
+
+      <!-- Переключатель размера панели для мобильных экранов -->
+      <div class="mobile-drawer-bar" id="mobile-drawer-bar">
+        <button type="button" class="drawer-mode-btn" data-mode="arena" title="Развернуть арену">
+          ⬆ Арена
+        </button>
+        <button type="button" class="drawer-mode-btn active" data-mode="split" title="Сбалансированный вид">
+          ⬌ 50 / 50
+        </button>
+        <button type="button" class="drawer-mode-btn" data-mode="panel" title="Развернуть меню">
+          ⬇ Меню
+        </button>
+      </div>
+
+      <!-- Панель управления (Алтарь / Слуги / Бестиарий) -->
+      <aside class="sidebar">
+        <nav class="tabs-nav" role="tablist">
+          <button class="tab-btn active" data-tab="altar" role="tab" aria-selected="true">
+            <span class="tab-ico">🕯️</span>
+            <span>Алтарь</span>
+          </button>
+          <button class="tab-btn" data-tab="workers" role="tab" aria-selected="false">
+            <span class="tab-ico">👹</span>
+            <span>Слуги</span>
+          </button>
+          <button class="tab-btn" data-tab="bestiary" role="tab" aria-selected="false">
+            <span class="tab-ico">📖</span>
+            <span>Бестиарий</span>
+          </button>
+        </nav>
+
+        <!-- Вкладка 1: Алтарь (Улучшения) -->
+        <div id="tab-altar" class="tab-panel active">
+          <div class="panel-header">
+            <h2>Улучшения Алтаря</h2>
+            <p>Усиливайте призыв, удачу и силу жатвы душ</p>
+          </div>
+          <div id="altar-list" class="cards-list"></div>
+        </div>
+
+        <!-- Вкладка 2: Слуги (Автосборщики) -->
+        <div id="tab-workers" class="tab-panel">
+          <div class="panel-header">
+            <h2>Инфернальные Слуги</h2>
+            <p>Нанимайте демонов, которые автоматически пожинают сферы</p>
+          </div>
+          <div id="workers-list" class="cards-list"></div>
+        </div>
+
+        <!-- Вкладка 3: Бестиарий -->
+        <div id="tab-bestiary" class="tab-panel">
+          <div class="panel-header">
+            <h2>Бестиарий Пекла</h2>
+            <p>35 видов порождений × 10 уровней редкости (350 комбинаций)</p>
+          </div>
+          <div class="rarity-legend" id="rarity-legend"></div>
+          <div id="bestiary-grid" class="bestiary-grid"></div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Модальное окно: Офлайн-доход -->
+  <div id="modal-offline" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-sigil">⏳</div>
+      <h2>Жатва в Ваше Отсутствие</h2>
+      <p id="offline-time-text" class="modal-desc">Ваши слуги трудились, пока вас не было.</p>
+      <div class="offline-reward-box">
+        <span class="reward-label">Собрано душ:</span>
+        <span id="offline-souls-amount" class="reward-amount">+0</span>
+      </div>
+      <button id="btn-claim-offline" class="primary-btn full-width">Забрать души в казну</button>
+    </div>
+  </div>
+
+  <!-- Модальное окно: Статистика -->
+  <div id="modal-stats" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header-row">
+        <h2>Хроники Алтаря</h2>
+        <button class="close-modal-btn" data-close="modal-stats">✕</button>
+      </div>
+      <div id="stats-content" class="stats-grid"></div>
+    </div>
+  </div>
+
+  <!-- Модальное окно: Подтверждение сброса -->
+  <div id="modal-reset" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-sigil">💀</div>
+      <h2>Ритуал Забвения</h2>
+      <p class="modal-desc">
+        Вы действительно хотите полностью сбросить весь прогресс, души, улучшения, слуг и бестиарий? Это действие необратимо.
+      </p>
+      <div class="modal-actions-row">
+        <button class="secondary-btn" data-close="modal-reset">Отмена</button>
+        <button id="btn-confirm-reset" class="danger-solid-btn">Сбросить всё</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модальное окно: Детали существа в Бестиарии -->
+  <div id="modal-creature" class="modal-backdrop hidden">
+    <div class="modal-card creature-detail-card">
+      <div class="modal-header-row">
+        <h2 id="detail-creature-name">Существо</h2>
+        <button class="close-modal-btn" data-close="modal-creature">✕</button>
+      </div>
+      <div class="creature-preview-stage">
+        <canvas id="creaturePreviewCanvas" width="160" height="160"></canvas>
+      </div>
+      <p id="detail-creature-title" class="creature-lore"></p>
+      <div id="detail-creature-meta" class="detail-meta-grid"></div>
+      <div class="rarity-selector-row">
+        <span>Предпросмотр редкости:</span>
+        <select id="detail-rarity-select"></select>
+      </div>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="audio.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
